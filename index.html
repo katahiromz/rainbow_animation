@@ -139,9 +139,10 @@
             drawRainbow(ctx, cx, cy, r, r * 4 / 5, -time / 3);
 
             // 円盤に放射状の虹色グラデーションを描く
+            let r2 = r * 2 / 3;
             ctx.beginPath();
-            ctx.arc(cx, cy, r * 2 / 3, 0, 2 * Math.PI, false);
-            ctx.fillStyle = create_radical_rainbow_gradation(cx, cy, 0, cx, cy, r, -time * speed);
+            ctx.arc(cx, cy, r2, 0, 2 * Math.PI, false);
+            ctx.fillStyle = create_radical_rainbow_gradation(cx, cy, 0, cx, cy, r2, -time * speed);
             ctx.fill();
 
             ctx.restore();
