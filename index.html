@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>rainbow_animation</title>
+</head>
+<body>
+    <h1>虹色のグラデーション</h1>
+
+    <canvas id="my-canvas" width="300" height="300"></canvas>
+
+    <script>
+        let canvas = document.getElementById('my-canvas');
+        let ctx = canvas.getContext('2d', { alpha: false });
+        let anime = null; // アニメーション
+        let time = (new Date()).getTime(); // 処理フレームの時刻。
+        let speed = 0.5;
+
+        // 虹色の線形のグラデーションを表示する
+        const create_linear_rainbow_gradation = (x0, y0, x1, y1, hue = 0) => {
+            hue %= 360;
+            const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
+            gradient.addColorStop(0 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(1 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(2 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(3 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(4 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(5 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(6 / 6, `hsl(${hue}, 100%, 50%)`);
+            return gradient;
+        };
+
+        // 虹色の放射状のグラデーションを表示する
+        const create_radical_rainbow_gradation = (x0, y0, r0, x1, y1, r1, hue = 0) => {
+            hue %= 360;
+    		let gradient = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1);
+            gradient.addColorStop(0 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(1 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(2 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(3 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(4 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(5 / 6, `hsl(${hue}, 100%, 50%)`);
+            hue += 360 * 1 / 6;
+            gradient.addColorStop(6 / 6, `hsl(${hue}, 100%, 50%)`);
+            return gradient;
+        };
+
+        // 色相環を描画する
+        const drawColorRing = (ctx, cx, cy, r0, r1 = r0 / 2, hue = 0) => {
+            const steps = 360;
+            for (let i = 0; i < steps; ++i) {
+                const startAngle = (i / steps) * (2 * Math.PI) - Math.PI/2;
+                //const endAngle = ((i + 1) / steps) * (2 * Math.PI) - Math.PI/2; // こっちはモアレが発生する
+                const endAngle = ((i + 1.5) / steps) * (2 * Math.PI) - Math.PI/2; // こっちの方が切れ目がなくて美しい
+                ctx.beginPath();
+                ctx.arc(cx, cy, r0, startAngle, endAngle, false);
+                ctx.arc(cx, cy, r1, endAngle, startAngle, true);
+                ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+                ctx.fill();
+                hue += (1 / steps) * 360;
+            }
+        };
+
+        // 虹を描画する
+        const drawRainbow = (ctx, cx, cy, r0, r1 = r0 / 2, hue = 0) => {
+            const steps = 360;
+            for (let i = 0; i < steps; ++i) {
+                const startAngle = (i / steps) * (2 * Math.PI) - Math.PI/2;
+                //const endAngle = ((i + 1) / steps) * (2 * Math.PI) - Math.PI/2; // こっちはモアレが発生する
+                const endAngle = ((i + 1.5) / steps) * (2 * Math.PI) - Math.PI/2; // こっちの方が切れ目がなくて美しい
+                ctx.beginPath();
+                ctx.arc(cx, cy, r0, startAngle, endAngle, false);
+                ctx.arc(cx, cy, r1, endAngle, startAngle, true);
+                ctx.fillStyle = create_radical_rainbow_gradation(cx, cy, r1, cx, cy, r0, hue);
+                ctx.fill();
+                hue += (1 / steps) * 360;
+            }
+        };
+
+        const draw_0 = (ctx, x, y, width, height) => {
+            ctx.save();
+
+            // クリッピング
+            ctx.beginPath();
+            ctx.rect(x, y, width, height);
+            ctx.clip();
+
+            // 長方形に水平の虹色グラデーションを描く
+            ctx.beginPath();
+            ctx.rect(x, y, width, height);
+            ctx.fillStyle = create_linear_rainbow_gradation(x, y, x, y + height, -time * speed);
+            ctx.fill();
+
+            ctx.restore();
+        };
+
+        const draw_1 = (ctx, x, y, width, height) => {
+            ctx.save();
+
+            // クリッピング
+            ctx.beginPath();
+            ctx.rect(x, y, width, height);
+            ctx.clip();
+
+            // 長方形に垂直の虹色グラデーションを描く
+            ctx.beginPath();
+            ctx.rect(x, y, width, height);
+            ctx.fillStyle = create_linear_rainbow_gradation(x, y, x + width, y, -time * speed);
+            ctx.fill();
+
+            ctx.restore();
+        };
+
+        const draw_2 = (ctx, x, y, width, height) => {
+            ctx.save();
+
+            // クリッピング
+            ctx.beginPath();
+            ctx.rect(x, y, width, height);
+            ctx.clip();
+
+            let cx = x + width / 2;
+            let cy = y + height / 2;
+            let r = Math.max(width, height) / 2;
+
+            // 虹を描画する
+            drawRainbow(ctx, cx, cy, r, r * 4 / 5, -time / 3);
+
+            // 円盤に放射状の虹色グラデーションを描く
+            ctx.beginPath();
+            ctx.arc(cx, cy, r * 2 / 3, 0, 2 * Math.PI, false);
+            ctx.fillStyle = create_radical_rainbow_gradation(cx, cy, 0, cx, cy, r, -time * speed);
+            ctx.fill();
+
+            ctx.restore();
+        };
+
+        const draw_3 = (ctx, x, y, width, height) => {
+            ctx.save();
+
+            // クリッピング
+            ctx.beginPath();
+            ctx.rect(x, y, width, height);
+            ctx.clip();
+
+            const degree_to_radian = (deg) => {
+                return deg * Math.PI / 180;
+            };
+
+            let cx = x + width / 2;
+            let cy = y + height / 2;
+            let r = Math.max(width, height) / 2;
+
+            // 背景を虹色にする
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(x, y, width, height);
+            ctx.fillStyle = `hsl(${-time * speed}, 100%, 50%)`;
+            ctx.fill();
+            ctx.restore();
+
+            // 色相環を描画する
+            drawColorRing(ctx, cx, cy, r, r * 4 / 5, time / 5);
+
+            // 回転する正三角形に放射状の虹色グラデーションを描く
+            let rotation = time / 10;
+            let x0 = cx + r * Math.cos(degree_to_radian(rotation + 0));
+            let y0 = cy + r * Math.sin(degree_to_radian(rotation + 0));
+            let x1 = cx + r * Math.cos(degree_to_radian(rotation + 120));
+            let y1 = cy + r * Math.sin(degree_to_radian(rotation + 120));
+            let x2 = cx + r * Math.cos(degree_to_radian(rotation + 240));
+            let y2 = cy + r * Math.sin(degree_to_radian(rotation + 240));
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.closePath();
+            ctx.fillStyle = create_radical_rainbow_gradation(cx, cy, 0, cx, cy, r, -time * speed);
+            ctx.fill();
+
+            ctx.restore();
+        };
+
+        // 描画する関数
+        const render = () => {
+            // キャンバスのサイズ
+            let width = canvas.width, height = canvas.height;
+            // 経過時間を計算
+            let new_time = (new Date()).getTime();
+            let diff_time = (new_time - time) / 1000.0; // 秒単位
+            time = new_time; // 時刻を更新
+
+            // 黒で塗りつぶす
+            ctx.clearRect(0, 0, width, height);
+
+            // 画面を四分割してそれぞれを描画
+            draw_0(ctx, 0, 0, width / 2, height / 2);
+            draw_1(ctx, width / 2, 0, width / 2, height / 2);
+            draw_2(ctx, 0, height / 2, width / 2, height / 2);
+            draw_3(ctx, width / 2, height / 2, width / 2, height / 2);
+
+            // 次のアニメーションフレームを要求する
+            if (anime)
+                anime = window.requestAnimationFrame(render);
+        };
+
+        // アニメーションを開始する
+        anime = window.requestAnimationFrame(render);
+    </script>
+</body>
+</html>
