@@ -17,8 +17,21 @@
         let time = (new Date()).getTime(); // 処理フレームの時刻。
         let speed = 0.5;
 
-        // 虹色の線形のグラデーションを表示する
-        const create_linear_rainbow_gradation = (x0, y0, x1, y1, hue = 0) => {
+        /**
+         * 指定した始点 (x0, y0) から終点 (x1, y1) へ向かう虹色の線形グラデーションを作成して返します。
+         *
+         * @param {number} x0 - グラデーションの開始点 x 座標
+         * @param {number} y0 - グラデーションの開始点 y 座標
+         * @param {number} x1 - グラデーションの終了点 x 座標
+         * @param {number} y1 - グラデーションの終了点 y 座標
+         * @param {number} [hue=0] - 開始の色相（°）。360 でラップします（例: 0〜359）。
+         * @returns {CanvasGradient} 作成した Canvas の線形グラデーションオブジェクト
+         *
+         * 注意:
+         * - この関数は外部で定義された CanvasRenderingContext2D の `ctx` を使用します。
+         * - 色相は HSL で指定しており、彩度を 100%、明度を 50% に固定しています。
+         */
+        const createLinearRainbowGradation = (x0, y0, x1, y1, hue = 0) => {
             hue %= 360;
             const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
             gradient.addColorStop(0 / 6, `hsl(${hue + 360 * 0 / 6}, 100%, 50%)`);
@@ -31,10 +44,26 @@
             return gradient;
         };
 
-        // 虹色の放射状のグラデーションを表示する
-        const create_radical_rainbow_gradation = (x0, y0, r0, x1, y1, r1, hue = 0) => {
+        /**
+         * 放射状 (radial) グラデーションで虹色を生成して返します。
+         *
+         * @param {number} x0 - 内側の円の中心 x 座標
+         * @param {number} y0 - 内側の円の中心 y 座標
+         * @param {number} r0 - 内側の円の半径
+         * @param {number} x1 - 外側の円の中心 x 座標
+         * @param {number} y1 - 外側の円の中心 y 座標
+         * @param {number} r1 - 外側の円の半径
+         * @param {number} [hue=0] - 開始の色相（°）。360 でラップします（例: 0〜359）。
+         * @returns {CanvasGradient} 作成した Canvas の放射状グラデーションオブジェクト
+         *
+         * 注意:
+         * - 関数名は元コードの createRadicalRainbowGradation のままにしていますが、
+         *   意図は「radial（放射状）」だと思われるため、必要なら createRadialRainbowGradation へ変更を推奨します。
+         * - 色相は HSL で指定しており、彩度を 100%、明度を 50% に固定しています。
+         */
+        const createRadicalRainbowGradation = (x0, y0, r0, x1, y1, r1, hue = 0) => {
             hue %= 360;
-    		let gradient = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1);
+            let gradient = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1);
             gradient.addColorStop(0 / 6, `hsl(${hue + 360 * 0 / 6}, 100%, 50%)`);
             gradient.addColorStop(1 / 6, `hsl(${hue + 360 * 1 / 6}, 100%, 50%)`);
             gradient.addColorStop(2 / 6, `hsl(${hue + 360 * 2 / 6}, 100%, 50%)`);
@@ -45,23 +74,22 @@
             return gradient;
         };
 
-        // 色相環を描画する
-        const drawColorRing = (ctx, cx, cy, r0, r1 = r0 / 2, hue = 0) => {
-            const steps = 360;
-            for (let i = 0; i < steps; ++i) {
-                const startAngle = (i / steps) * (2 * Math.PI) - Math.PI/2;
-                //const endAngle = ((i + 1) / steps) * (2 * Math.PI) - Math.PI/2; // こっちはモアレが発生する
-                const endAngle = ((i + 1.5) / steps) * (2 * Math.PI) - Math.PI/2; // こっちの方が切れ目がなくて美しい
-                ctx.beginPath();
-                ctx.arc(cx, cy, r0, startAngle, endAngle, false);
-                ctx.arc(cx, cy, r1, endAngle, startAngle, true);
-                ctx.fillStyle = `hsl(${hue + (i / steps) * 360}, 100%, 50%)`;
-                ctx.fill();
-            }
-        };
-
-        // 半径方向に虹を作って一度に塗る
-        function drawRainbowRadial(ctx, cx, cy, rOuter, rInner, hueStart = 0) {
+        /**
+         * 半径方向（内側→外側）に虹色の放射状グラデーションを描画します。
+         *
+         * @param {CanvasRenderingContext2D} ctx - 描画先の 2D コンテキスト
+         * @param {number} cx - 円の中心 x 座標
+         * @param {number} cy - 円の中心 y 座標
+         * @param {number} rOuter - 外側の半径（リングの外側）
+         * @param {number} rInner - 内側の半径（リングの内側）
+         * @param {number} [hueStart=0] - 開始の色相（度）。360 でラップします。
+         *
+         * 動作概要:
+         * - createRadialGradient を用いて rInner -> rOuter にかけての放射状グラデーションを作成する。
+         * - 7 点（0..6）に色を配置して滑らかな虹色になるようにする（必要なら分割数を増やせます）。
+         * - 外側の円を描き、その内側を反時計回りで描くことでリング領域を定義し、グラデで塗りつぶす。
+         */
+        const drawRainbowRadial = (ctx, cx, cy, rOuter, rInner, hueStart = 0) => {
             // 内側を rInner、外側を rOuter にしてグラデーションを作る
             const g = ctx.createRadialGradient(cx, cy, rInner, cx, cy, rOuter);
             // 単純に 7 色で滑らかにしたい場合（必要なら細かくしてもよい）
@@ -77,8 +105,20 @@
             ctx.fill();
         }
 
-        // 角度方向に虹を作って一度に塗る
-        function drawRainbowConic(ctx, cx, cy, rOuter, rInner, hue = 0) {
+        /**
+         * 中心(cx, cy) を中心に、角度方向（方位）で虹色のコニック（円錐）グラデーションを作成し、
+         * rInner〜rOuter のリング領域を塗りつぶします。
+         *
+         * 注: CanvasRenderingContext2D.createConicGradient は一部ブラウザで実験的実装の場合があります。
+         *
+         * @param {CanvasRenderingContext2D} ctx - 描画先の 2D コンテキスト
+         * @param {number} cx - グラデーション中心（および描画するリングの中心）の x 座標
+         * @param {number} cy - グラデーション中心（および描画するリングの中心）の y 座標
+         * @param {number} rOuter - 外側の半径（リングの外側）
+         * @param {number} rInner - 内側の半径（リングの内側）
+         * @param {number} [hue=0] - グラデーションの開始色相（度）。360 でラップします。
+         */
+        const drawRainbowConic = (ctx, cx, cy, rOuter, rInner, hue = 0) => {
             // -Math.PI/2 は北向き（上）から始めたい場合
             const g = ctx.createConicGradient(-Math.PI / 2, cx, cy);
             for (let i = 0; i <= 360; i += 1) {
@@ -103,7 +143,7 @@
             // 長方形に水平の虹色グラデーションを描く
             ctx.beginPath();
             ctx.rect(x, y, width, height);
-            ctx.fillStyle = create_linear_rainbow_gradation(x, y, x, y + height, -time * speed);
+            ctx.fillStyle = createLinearRainbowGradation(x, y, x, y + height, -time * speed);
             ctx.fill();
 
             ctx.restore();
@@ -120,7 +160,7 @@
             // 長方形に垂直の虹色グラデーションを描く
             ctx.beginPath();
             ctx.rect(x, y, width, height);
-            ctx.fillStyle = create_linear_rainbow_gradation(x, y, x + width, y, -time * speed);
+            ctx.fillStyle = createLinearRainbowGradation(x, y, x + width, y, -time * speed);
             ctx.fill();
 
             ctx.restore();
@@ -145,7 +185,7 @@
             let r2 = r * 2 / 3;
             ctx.beginPath();
             ctx.arc(cx, cy, r2, 0, 2 * Math.PI, false);
-            ctx.fillStyle = create_radical_rainbow_gradation(cx, cy, 0, cx, cy, r2, -time * speed);
+            ctx.fillStyle = createRadicalRainbowGradation(cx, cy, 0, cx, cy, r2, -time * speed);
             ctx.fill();
 
             ctx.restore();
@@ -191,7 +231,7 @@
             ctx.lineTo(x1, y1);
             ctx.lineTo(x2, y2);
             ctx.closePath();
-            ctx.fillStyle = create_radical_rainbow_gradation(cx, cy, 0, cx, cy, r, -time * speed);
+            ctx.fillStyle = createRadicalRainbowGradation(cx, cy, 0, cx, cy, r, -time * speed);
             ctx.fill();
 
             ctx.restore();
