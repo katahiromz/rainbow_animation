@@ -21,19 +21,13 @@
         const create_linear_rainbow_gradation = (x0, y0, x1, y1, hue = 0) => {
             hue %= 360;
             const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
-            gradient.addColorStop(0 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(1 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(2 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(3 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(4 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(5 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(6 / 6, `hsl(${hue}, 100%, 50%)`);
+            gradient.addColorStop(0 / 6, `hsl(${hue + 360 * 0 / 6}, 100%, 50%)`);
+            gradient.addColorStop(1 / 6, `hsl(${hue + 360 * 1 / 6}, 100%, 50%)`);
+            gradient.addColorStop(2 / 6, `hsl(${hue + 360 * 2 / 6}, 100%, 50%)`);
+            gradient.addColorStop(3 / 6, `hsl(${hue + 360 * 3 / 6}, 100%, 50%)`);
+            gradient.addColorStop(4 / 6, `hsl(${hue + 360 * 4 / 6}, 100%, 50%)`);
+            gradient.addColorStop(5 / 6, `hsl(${hue + 360 * 5 / 6}, 100%, 50%)`);
+            gradient.addColorStop(6 / 6, `hsl(${hue + 360 * 6 / 6}, 100%, 50%)`);
             return gradient;
         };
 
@@ -41,19 +35,13 @@
         const create_radical_rainbow_gradation = (x0, y0, r0, x1, y1, r1, hue = 0) => {
             hue %= 360;
     		let gradient = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1);
-            gradient.addColorStop(0 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(1 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(2 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(3 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(4 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(5 / 6, `hsl(${hue}, 100%, 50%)`);
-            hue += 360 * 1 / 6;
-            gradient.addColorStop(6 / 6, `hsl(${hue}, 100%, 50%)`);
+            gradient.addColorStop(0 / 6, `hsl(${hue + 360 * 0 / 6}, 100%, 50%)`);
+            gradient.addColorStop(1 / 6, `hsl(${hue + 360 * 1 / 6}, 100%, 50%)`);
+            gradient.addColorStop(2 / 6, `hsl(${hue + 360 * 2 / 6}, 100%, 50%)`);
+            gradient.addColorStop(3 / 6, `hsl(${hue + 360 * 3 / 6}, 100%, 50%)`);
+            gradient.addColorStop(4 / 6, `hsl(${hue + 360 * 4 / 6}, 100%, 50%)`);
+            gradient.addColorStop(5 / 6, `hsl(${hue + 360 * 5 / 6}, 100%, 50%)`);
+            gradient.addColorStop(6 / 6, `hsl(${hue + 360 * 6 / 6}, 100%, 50%)`);
             return gradient;
         };
 
@@ -67,27 +55,42 @@
                 ctx.beginPath();
                 ctx.arc(cx, cy, r0, startAngle, endAngle, false);
                 ctx.arc(cx, cy, r1, endAngle, startAngle, true);
-                ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+                ctx.fillStyle = `hsl(${hue + (i / steps) * 360}, 100%, 50%)`;
                 ctx.fill();
-                hue += (1 / steps) * 360;
             }
         };
 
-        // 虹を描画する
-        const drawRainbow = (ctx, cx, cy, r0, r1 = r0 / 2, hue = 0) => {
-            const steps = 360;
-            for (let i = 0; i < steps; ++i) {
-                const startAngle = (i / steps) * (2 * Math.PI) - Math.PI/2;
-                //const endAngle = ((i + 1) / steps) * (2 * Math.PI) - Math.PI/2; // こっちはモアレが発生する
-                const endAngle = ((i + 1.5) / steps) * (2 * Math.PI) - Math.PI/2; // こっちの方が切れ目がなくて美しい
-                ctx.beginPath();
-                ctx.arc(cx, cy, r0, startAngle, endAngle, false);
-                ctx.arc(cx, cy, r1, endAngle, startAngle, true);
-                ctx.fillStyle = create_radical_rainbow_gradation(cx, cy, r1, cx, cy, r0, hue);
-                ctx.fill();
-                hue += (1 / steps) * 360;
+        // 半径方向に虹を作って一度に塗る
+        function drawRainbowRadial(ctx, cx, cy, rOuter, rInner, hueStart = 0) {
+            // 内側を rInner、外側を rOuter にしてグラデーションを作る
+            const g = ctx.createRadialGradient(cx, cy, rInner, cx, cy, rOuter);
+            // 単純に 7 色で滑らかにしたい場合（必要なら細かくしてもよい）
+            for (let k = 0; k <= 6; ++k) {
+                const t = k / 6; // 0..1 が半径方向に対応
+                g.addColorStop(t, `hsl(${(hueStart + 360 * t) % 360}, 100%, 50%)`);
             }
-        };
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+            ctx.arc(cx, cy, rInner, 0, Math.PI * 2, true);
+            ctx.fillStyle = g;
+            ctx.fill();
+        }
+
+        // 角度方向に虹を作って一度に塗る
+        function drawRainbowConic(ctx, cx, cy, rOuter, rInner, hue = 0) {
+            // -Math.PI/2 は北向き（上）から始めたい場合
+            const g = ctx.createConicGradient(-Math.PI / 2, cx, cy);
+            for (let i = 0; i <= 360; i += 1) {
+                g.addColorStop(i / 360, `hsl(${i + hue}, 100%, 50%)`);
+            }
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+            ctx.arc(cx, cy, rInner, Math.PI * 2, 0, true);
+            ctx.fillStyle = g;
+            ctx.fill();
+        }
 
         const draw_0 = (ctx, x, y, width, height) => {
             ctx.save();
@@ -136,7 +139,7 @@
             let r = Math.max(width, height) / 2;
 
             // 虹を描画する
-            drawRainbow(ctx, cx, cy, r, r * 4 / 5, -time / 3);
+            drawRainbowRadial(ctx, cx, cy, r, r * 4 / 5, -time / 3);
 
             // 円盤に放射状の虹色グラデーションを描く
             let r2 = r * 2 / 3;
@@ -173,7 +176,7 @@
             ctx.restore();
 
             // 色相環を描画する
-            drawColorRing(ctx, cx, cy, r, r * 4 / 5, time / 5);
+            drawRainbowConic(ctx, cx, cy, r, r * 4 / 5, time / 5);
 
             // 回転する正三角形に放射状の虹色グラデーションを描く
             let rotation = time / 10;
